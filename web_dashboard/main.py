@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from covers import ensure_covers
+from covers import ensure_covers, normalize_cover_image
 from index_builder import build_index
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # 2BAC_web/
@@ -123,6 +123,7 @@ def replace_in_manifest(
     title: str,
     new_file: UploadFile | None,
     not_found_detail: str = "Document non trouvé dans le manifest",
+    cover_png: bytes | None = None,
 ) -> str:
     """Met à jour l'entrée `filename` du manifest : change le titre et, si
     `new_file` est fourni, remplace le PDF (suppression de l'ancien fichier)
@@ -158,6 +159,10 @@ def replace_in_manifest(
     write_manifest(directory, documents)
     if replaced:
         ensure_covers(FILES_DIR)
+    if cover_png is not None:
+        cover_path = os.path.splitext(os.path.join(directory, new_filename))[0] + "_cover.png"
+        with open(cover_path, "wb") as f:
+            f.write(cover_png)
     return title.strip() or new_filename
 
 
@@ -318,16 +323,31 @@ async def rename_book(
     filename: str = Form(...),
     title: str = Form(...),
     file: UploadFile = File(None),
+    cover: UploadFile = File(None),
 ):
     """Modifie le titre d'un livre dans le manifest. Si un nouveau fichier
     est fourni, il remplace l'ancien (suppression + sauvegarde)."""
     directory = book_dir(level, subject, section, lang)
+    cover_png = None
+    if cover and cover.filename:
+        filetype = {"image/png": "png", "image/jpeg": "jpeg"}.get((cover.content_type or "").lower())
+        if not filetype:
+            raise HTTPException(status_code=400, detail="La couverture doit être une image PNG ou JPEG")
+        image_bytes = await cover.read()
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Image de couverture vide")
+        if len(image_bytes) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="L'image de couverture ne peut pas dépasser 10 Mo")
+        cover_png = normalize_cover_image(image_bytes, filetype)
+        if cover_png is None:
+            raise HTTPException(status_code=400, detail="Impossible de lire cette image de couverture")
     new_title = replace_in_manifest(
         directory,
         filename,
         title,
         file,
         not_found_detail="Livre non trouvé dans le manifest",
+        cover_png=cover_png,
     )
     build_index(FILES_DIR)
     return {"ok": True, "title": new_title}

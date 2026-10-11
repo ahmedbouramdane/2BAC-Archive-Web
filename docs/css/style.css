@@ -708,6 +708,34 @@ body {
   color: #dc2626;
 }
 
+.pdf-unsupported-message,
+.pdf-offline-message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.pdf-unsupported-message[hidden],
+.pdf-offline-message[hidden] {
+  display: none;
+}
+
+.pdf-unsupported-message a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.pdf-overlay.pdf-unsupported .pdf-navbar,
+.pdf-overlay.pdf-offline .pdf-navbar {
+  display: none;
+}
+
 .pdf-frame-wrap {
   flex: 1;
   min-height: 0;
@@ -723,29 +751,6 @@ body {
   scroll-padding-top: 16px;
   scroll-padding-bottom: 16px;
   white-space: normal;
-}
-
-/* Lecteur PDF natif (ordinateur) : iframe plein cadre dans le visionneur */
-.pdf-overlay.pdf-native .pdf-navbar {
-  display: none;
-}
-
-.pdf-overlay.pdf-native .pdf-body {
-  padding-bottom: 52px;
-}
-
-.pdf-overlay.pdf-native .pdf-frame-wrap {
-  position: relative;
-  overflow: hidden;
-}
-
-.pdf-frame-wrap iframe.pdf-native-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: #1f2937;
 }
 
 #pdfPages {

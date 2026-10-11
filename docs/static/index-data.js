@@ -474,7 +474,7 @@ window.INDEX = {
           "cover": "/static/files/books/2bac/math/20260907132011_44eb7f_maxi_math_2bac_pc_et_svt_tome_2_cover.png"
         },
         {
-          "title": "Limites et continuité - Dima Dima 2BAC SMB",
+          "title": "#01- Limites et continuité - Dima Dima 2BAC SMB",
           "filename": "20260908202534_76dced__01-limite_et_continuit_-dima_dima-2_bac_sm.pdf",
           "size": 23052155,
           "modified": "2026-09-08T21:25:36",
@@ -482,7 +482,7 @@ window.INDEX = {
           "cover": "/static/files/books/2bac/math/20260908202534_76dced__01-limite_et_continuit_-dima_dima-2_bac_sm_cover.png"
         },
         {
-          "title": "La fonction réciproque - Dima Dima 2 BAC SMB",
+          "title": "#01- La fonction réciproque - Dima Dima 2 BAC SMB",
           "filename": "20260920192017_6a14b3__01-_la_fonction_r_ciproque_2_bac_smb.pdf",
           "size": 18631706,
           "modified": "2026-09-20T19:20:30",
@@ -490,12 +490,60 @@ window.INDEX = {
           "cover": "/static/files/books/2bac/math/20260920192017_6a14b3__01-_la_fonction_r_ciproque_2_bac_smb_cover.png"
         },
         {
-          "title": "Suites numériques - Dima Dima 2BAC SMB",
+          "title": "#02- Suites numériques - Dima Dima 2BAC SMB",
           "filename": "20260920192151_ed24d5__02-_suites_num_riques_2_bac_smb.pdf",
           "size": 18766102,
           "modified": "2026-09-20T19:21:54",
           "url": "/static/files/books/2bac/math/20260920192151_ed24d5__02-_suites_num_riques_2_bac_smb.pdf",
           "cover": "/static/files/books/2bac/math/20260920192151_ed24d5__02-_suites_num_riques_2_bac_smb_cover.png"
+        },
+        {
+          "title": "#03- Dérivabilité 2 BAC SM Dima Dima",
+          "filename": "20261011125638_73251f__03-_d_rivabilit_2_bac_sm_dima_dima.pdf",
+          "size": 35310005,
+          "modified": "2026-10-11T12:57:02",
+          "url": "/static/files/books/2bac/math/20261011125638_73251f__03-_d_rivabilit_2_bac_sm_dima_dima.pdf",
+          "cover": "/static/files/books/2bac/math/20261011125638_73251f__03-_d_rivabilit_2_bac_sm_dima_dima_cover.png"
+        },
+        {
+          "title": "#04- Fonctions Logarithmique 2 BAC SM Dima Dima",
+          "filename": "20261011125828_4da01a__04-_fonctions_logarithmique_2_bac_sm_dima_dima.pdf",
+          "size": 18675130,
+          "modified": "2026-10-11T12:58:40",
+          "url": "/static/files/books/2bac/math/20261011125828_4da01a__04-_fonctions_logarithmique_2_bac_sm_dima_dima.pdf",
+          "cover": "/static/files/books/2bac/math/20261011125828_4da01a__04-_fonctions_logarithmique_2_bac_sm_dima_dima_cover.png"
+        },
+        {
+          "title": "#05- Fonctions Exponentielles 2 BAC SM Dima Dima",
+          "filename": "20261011125914_aaae27__05-_fonctions_exponentielles_2_bac_sm_dima_dima.pdf",
+          "size": 16171907,
+          "modified": "2026-10-11T12:59:18",
+          "url": "/static/files/books/2bac/math/20261011125914_aaae27__05-_fonctions_exponentielles_2_bac_sm_dima_dima.pdf",
+          "cover": "/static/files/books/2bac/math/20261011125914_aaae27__05-_fonctions_exponentielles_2_bac_sm_dima_dima_cover.png"
+        },
+        {
+          "title": "#06- Calcul Intégral 2 BAC SMB 2 Dima Dima T1",
+          "filename": "20261011130834_fb036e__06-_calcul_int_gral_2_bac_smb_2.pdf",
+          "size": 38680664,
+          "modified": "2026-10-11T13:08:36",
+          "url": "/static/files/books/2bac/math/20261011130834_fb036e__06-_calcul_int_gral_2_bac_smb_2.pdf",
+          "cover": "/static/files/books/2bac/math/20261011130834_fb036e__06-_calcul_int_gral_2_bac_smb_2_cover.png"
+        },
+        {
+          "title": "#07- Équations Différentielles 2BAC SMB-2",
+          "filename": "20261011130918_5b71ef__07-_quations_diff_rentielles_2bac_sm_b.pdf",
+          "size": 8902878,
+          "modified": "2026-10-11T13:09:20",
+          "url": "/static/files/books/2bac/math/20261011130918_5b71ef__07-_quations_diff_rentielles_2bac_sm_b.pdf",
+          "cover": "/static/files/books/2bac/math/20261011130918_5b71ef__07-_quations_diff_rentielles_2bac_sm_b_cover.png"
+        },
+        {
+          "title": "#08- Les nombres Complexes 2 BAC SM - Dima Dima T2 Compressed",
+          "filename": "20261011162832_92d70a__08-_les_nombres_complexes_2_bac_sm_-_dima_dima_t2_compressed.pdf",
+          "size": 96376970,
+          "modified": "2026-10-11T16:28:36",
+          "url": "/static/files/books/2bac/math/20261011162832_92d70a__08-_les_nombres_complexes_2_bac_sm_-_dima_dima_t2_compressed.pdf",
+          "cover": "/static/files/books/2bac/math/20261011162832_92d70a__08-_les_nombres_complexes_2_bac_sm_-_dima_dima_t2_compressed_cover.png"
         },
         {
           "title": "Ultra Math 2 Bac PC/SVT",
@@ -792,5 +840,5 @@ window.INDEX = {
       }
     ]
   },
-  "generated": "2026-10-01T22:03:24.734760"
+  "generated": "2026-10-11T16:37:36.334507"
 };

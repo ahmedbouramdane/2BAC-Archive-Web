@@ -408,6 +408,14 @@
       <input type="text" id="renameInput" placeholder="Nouveau titre" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:.95rem;width:100%;margin-bottom:14px;">
       <label style="display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;">Remplacer le fichier (optionnel)</label>
       <input type="file" id="renameFileInput" accept=".pdf,application/pdf" style="margin-bottom:16px;font-size:.85rem;">
+      <div id="renameCoverField" hidden style="margin-bottom:16px;">
+        <label for="renameCoverInput" style="display:block;font-size:.82rem;color:var(--muted);margin-bottom:6px;">Image de couverture personnalisée (optionnel)</label>
+        <input type="file" id="renameCoverInput" accept="image/png,image/jpeg" style="margin-bottom:8px;font-size:.85rem;">
+        <div id="renameCoverPaste" tabindex="0" style="padding:10px;border:1px dashed var(--border);border-radius:6px;color:var(--muted);font-size:.82rem;">
+          Choisissez une image ou collez-la ici avec Ctrl+V.
+        </div>
+        <small id="renameCoverName" style="display:block;margin-top:6px;color:var(--muted);"></small>
+      </div>
       <div style="display:flex;gap:10px;justify-content:flex-end;">
         <button class="btn" id="renameCancel" style="background:var(--bg);border:1px solid var(--border);">Annuler</button>
         <button class="btn btn-primary" id="renameSave"><i class="fas fa-check"></i> Enregistrer</button>
@@ -604,7 +612,7 @@
         container.innerHTML = '<p class="no-files">Aucun livre pour cette sélection.</p>';
         return;
       }
-      var html = '<table class="file-table bookTable"><thead><tr><th style="width:96px;">Ordre</th><th>Titre</th><th>Actions</th></tr></thead><tbody>';
+      var html = '<table class="file-table bookTable"><thead><tr><th class="book-order-heading">Ordre <span class="order-hint">Glissez une ligne pour la déplacer</span></th><th>Titre</th><th>Actions</th></tr></thead><tbody>';
       data.forEach(function (doc, i) {
         var fn = doc.filename;
         html += '<tr data-fn="' + fn + '" data-idx="' + i + '" draggable="true">' +
@@ -741,10 +749,43 @@
 
     var renameTarget = '';
     var renameKind = 'lesson';
+    var renameCoverFile = null;
     function openRenameModal() {
       document.getElementById('renameFileInput').value = '';
+      document.getElementById('renameCoverInput').value = '';
+      document.getElementById('renameCoverField').hidden = renameKind !== 'book';
+      document.getElementById('renameCoverName').textContent = '';
+      renameCoverFile = null;
       document.getElementById('renameModal').style.display = 'flex';
     }
+
+    function setRenameCoverFile(file) {
+      if (!file || ['image/png', 'image/jpeg'].indexOf(file.type) < 0) {
+        showToast('Choisissez une image PNG ou JPEG.');
+        return;
+      }
+      renameCoverFile = file;
+      document.getElementById('renameCoverName').textContent = file.name || 'Image collée';
+    }
+
+    document.getElementById('renameCoverInput').addEventListener('change', function () {
+      setRenameCoverFile(this.files[0]);
+    });
+    document.getElementById('renameModal').addEventListener('paste', function (event) {
+      if (renameKind !== 'book' || this.style.display === 'none') return;
+      var items = event.clipboardData && event.clipboardData.items;
+      if (!items) return;
+      for (var i = 0; i < items.length; i++) {
+        if (/^image\/(png|jpeg)$/.test(items[i].type)) {
+          var image = items[i].getAsFile();
+          if (image) {
+            event.preventDefault();
+            setRenameCoverFile(image);
+            return;
+          }
+        }
+      }
+    });
 
     function renameFile(filename, currentTitle) {
       renameTarget = filename;
@@ -784,11 +825,12 @@
       fd.append('title', newTitle);
       var fileInput = document.getElementById('renameFileInput');
       if (fileInput.files.length) { fd.append('file', fileInput.files[0]); }
+      if (isBook && renameCoverFile) { fd.append('cover', renameCoverFile); }
       fetch(isBook ? 'api/books/rename' : 'api/rename', { method: 'POST', body: fd })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (j.ok) {
-            showToast(fileInput.files.length ? 'Fichier remplacé.' : 'Titre modifié.');
+            showToast(renameCoverFile ? 'Couverture mise à jour.' : (fileInput.files.length ? 'Fichier remplacé.' : 'Titre modifié.'));
             document.getElementById('renameModal').style.display = 'none';
             if (isBook) loadBooks(renameBookCtx); else loadFiles();
           }

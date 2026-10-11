@@ -1026,39 +1026,37 @@ function pdfCenterPageNum() {
     var loading = pdfEl('pdfLoading');
     pdfEl('pdfTitle').textContent = title || 'PDF';
     pdfEl('pdfError').hidden = true;
+    pdfEl('pdfOffline').hidden = true;
+    pdfEl('pdfUnsupported').hidden = true;
     loading.hidden = false;
     pdfEl('pdfOverlay').hidden = false;
+    pdfEl('pdfOverlay').classList.remove('pdf-native', 'pdf-unsupported', 'pdf-offline');
     document.body.style.overflow = 'hidden';
     pdfShowUi();
-    pdfToggleDisabled('pdfOpen', false);
     pdfEl('pdfFrameWrap').innerHTML = '';
     cancelPdfRender();
+
+    if (!navigator.onLine) {
+      PDF.url = '';
+      showPdfOffline();
+      return;
+    }
 
     var pdfUrl = fileUrl(url);
     PDF.url = pdfUrl;
 
-    // Sur ordinateur (PC Windows/Mac), on affiche le PDF via le lecteur natif
-    // du navigateur dans une iframe : plus fiable que pdf.js côté desktop.
-    // Le lecteur pdf.js (horizontal, zoom, plein écran) reste inchangé sur
-    // mobile / WebView.
+    // The in-app PDF.js reader is supported on mobile and WebView only.
     if (getPlatform() === 'desktop') {
-      pdfEl('pdfOverlay').classList.add('pdf-native');
+      pdfEl('pdfOverlay').classList.add('pdf-unsupported');
+      pdfEl('pdfUnsupported').hidden = false;
+      loading.hidden = true;
       PDF.page = 1;
       PDF.zoom = 1;
       PDF.sizes = [];
       PDF.sizesDone = null;
       PDF.hPos = {};
-      var frame = document.createElement('iframe');
-      frame.className = 'pdf-native-frame';
-      frame.title = pdfEl('pdfTitle').textContent || 'Document PDF';
-      frame.src = pdfUrl;
-      frame.onload = function () { loading.hidden = true; };
-      pdfEl('pdfFrameWrap').appendChild(frame);
-      pdfEnterFs();
       return;
     }
-
-    pdfEl('pdfOverlay').classList.remove('pdf-native');
 
     loadPdfJs(function () {
       PDF.page = 1;
@@ -1083,7 +1081,11 @@ function pdfCenterPageNum() {
         })
         .catch(function () {
           loading.hidden = true;
-          showPdfError('Impossible de charger ce document. Essayez de le télécharger.');
+          if (!navigator.onLine) {
+            showPdfOffline();
+          } else {
+            showPdfError('Impossible de charger ce document.');
+          }
         });
     });
   }
@@ -1293,9 +1295,6 @@ function pdfCenterPageNum() {
     var wrap = pdfEl('pdfFrameWrap');
 
     pdfEl('pdfClose').addEventListener('click', closeViewer);
-    pdfEl('pdfOpen').addEventListener('click', function () {
-      if (PDF.url) window.open(PDF.url, '_blank');
-    });
     pdfEl('pdfPrev').addEventListener('click', function () { pdfGoto(PDF.page - 1); });
     pdfEl('pdfNext').addEventListener('click', function () { pdfGoto(PDF.page + 1); });
     pdfEl('pdfZoomIn').addEventListener('click', function () { pdfZoom(PDF.zoom * 1.25); });
@@ -1509,7 +1508,7 @@ function pdfCenterPageNum() {
     pdfSaveLastPage();
     pdfExitFs();
     pdfEl('pdfOverlay').hidden = true;
-    pdfEl('pdfOverlay').classList.remove('pdf-native');
+    pdfEl('pdfOverlay').classList.remove('pdf-native', 'pdf-unsupported', 'pdf-offline');
     document.body.style.overflow = '';
     cancelPdfRender();
     PDF.doc = null;
@@ -1539,6 +1538,15 @@ function pdfCenterPageNum() {
     pdfEl('pdfLoading').hidden = true;
     pdfEl('pdfError').textContent = msg;
     pdfEl('pdfError').hidden = false;
+  }
+
+  function showPdfOffline() {
+    pdfEl('pdfLoading').hidden = true;
+    pdfEl('pdfError').hidden = true;
+    pdfEl('pdfUnsupported').hidden = true;
+    pdfEl('pdfOffline').hidden = false;
+    pdfEl('pdfOverlay').classList.add('pdf-offline');
+    PDF.url = '';
   }
 
   /* ---------- Toast ---------- */

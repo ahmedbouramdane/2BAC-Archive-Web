@@ -65,6 +65,29 @@ def cover_for(pdf_path: str) -> str:
     return os.path.splitext(pdf_path)[0] + COVER_SUFFIX
 
 
+def normalize_cover_image(image_bytes: bytes, filetype: str) -> bytes | None:
+    """Convertit une image PNG/JPEG en PNG pour le site statique."""
+    if not HAVE_FITZ and not _install_pymupdf():
+        return None
+    document = None
+    try:
+        document = FITZ.open(stream=image_bytes, filetype=filetype)
+        if document.page_count < 1:
+            return None
+        page = document[0]
+        rect = page.rect
+        if rect.width <= 0 or rect.height <= 0:
+            return None
+        scale = min(420 / rect.width, 4200 / rect.height)
+        pixmap = page.get_pixmap(matrix=FITZ.Matrix(scale, scale), alpha=False)
+        return pixmap.tobytes("png")
+    except Exception:
+        return None
+    finally:
+        if document is not None:
+            document.close()
+
+
 def ensure_covers(files_dir: str) -> int:
     """Génère une miniature (1ère page, *_cover.png) pour chaque PDF sans couverture."""
     if not HAVE_FITZ and not _install_pymupdf():

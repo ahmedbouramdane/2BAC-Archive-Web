@@ -67,9 +67,6 @@
     <div class="pdf-toolbar">
       <span class="pdf-title" id="pdfTitle">PDF</span>
       <div class="pdf-controls">
-        <button class="pdf-tool" id="pdfOpen" title="Ouvrir dans un navigateur" aria-label="Ouvrir dans un navigateur">
-          <i class="fas fa-external-link-alt"></i>
-        </button>
         <button class="pdf-tool" id="pdfClose" title="Fermer" aria-label="Fermer">
           <i class="fas fa-times"></i>
         </button>
@@ -78,6 +75,11 @@
     <div class="pdf-body">
       <div class="pdf-loading" id="pdfLoading"><i class="fas fa-spinner fa-spin"></i> Chargement du document...</div>
       <p class="pdf-error" id="pdfError" hidden>Impossible d'afficher ce document.</p>
+      <p class="pdf-offline-message" id="pdfOffline" hidden>Vous êtes hors ligne. Connectez-vous à Internet pour consulter ce document.</p>
+      <div class="pdf-unsupported-message" id="pdfUnsupported" hidden>
+        <p>PDF preview isn't supported on this device. Try using the mobile app.</p>
+        <a href="https://ahmedbouramdane.github.io/My-Apps-Store/#/apps/my-study-archive" target="_blank" rel="noopener noreferrer">Get the Android app</a>
+      </div>
       <div class="pdf-frame-wrap" id="pdfFrameWrap"></div>
     </div>
     <div class="pdf-navbar" id="pdfNavbar">
