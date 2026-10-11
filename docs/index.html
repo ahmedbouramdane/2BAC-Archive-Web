@@ -67,18 +67,56 @@
     <div class="pdf-toolbar">
       <span class="pdf-title" id="pdfTitle">PDF</span>
       <div class="pdf-controls">
+        <button class="pdf-tool" id="pdfDownload" title="Télécharger pour le mode hors ligne" aria-label="Télécharger pour le mode hors ligne">
+          <i class="fas fa-cloud-download-alt"></i>
+        </button>
+        <button class="pdf-tool" id="pdfDeleteDownload" title="Supprimer la copie hors ligne" aria-label="Supprimer la copie hors ligne" hidden>
+          <i class="fas fa-trash-alt"></i>
+        </button>
         <button class="pdf-tool" id="pdfClose" title="Fermer" aria-label="Fermer">
           <i class="fas fa-times"></i>
         </button>
+      </div>
+    </div>
+    <div class="pdf-download-panel" id="pdfDownloadPanel" hidden>
+      <div class="pdf-download-heading">
+        <div>
+          <strong id="pdfDownloadMessage">Préparation du téléchargement</strong>
+          <span id="pdfDownloadSize">Les PDF de plus de 100 Mo ne sont pas enregistrés.</span>
+        </div>
+        <button class="pdf-cancel-download" id="pdfCancelDownload" type="button" aria-label="Annuler le téléchargement">Annuler</button>
+      </div>
+      <div class="pdf-progress-track" id="pdfProgressTrack" role="progressbar" aria-label="Progression du téléchargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="pdfProgressFill"></span>
       </div>
     </div>
     <div class="pdf-body">
       <div class="pdf-loading" id="pdfLoading"><i class="fas fa-spinner fa-spin"></i> Chargement du document...</div>
       <p class="pdf-error" id="pdfError" hidden>Impossible d'afficher ce document.</p>
       <p class="pdf-offline-message" id="pdfOffline" hidden>Vous êtes hors ligne. Connectez-vous à Internet pour consulter ce document.</p>
-      <div class="pdf-unsupported-message" id="pdfUnsupported" hidden>
-        <p>PDF preview isn't supported on this device. Try using the mobile app.</p>
-        <a href="https://ahmedbouramdane.github.io/My-Apps-Store/#/apps/my-study-archive" target="_blank" rel="noopener noreferrer">Get the Android app</a>
+      <div class="pdf-unsupported-message" id="pdfUnsupported" role="status" aria-labelledby="pdfUnsupportedTitle" hidden>
+        <div class="unsupported-mark" aria-hidden="true"><i class="fas fa-file-circle-exclamation"></i></div>
+        <p class="unsupported-eyebrow">PDF PREVIEW UNAVAILABLE</p>
+        <h2 id="pdfUnsupportedTitle">This device can’t preview PDFs here</h2>
+        <p class="unsupported-lead">Open your books in the My Study Archive mobile app for the best reading experience.</p>
+        <a class="unsupported-app-link" href="https://ahmedbouramdane.github.io/My-Apps-Store/#/apps/my-study-archive" target="_blank" rel="noopener noreferrer">
+          <i class="fab fa-android" aria-hidden="true"></i> Get the Android app <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+        <section class="pdf-device-info" aria-labelledby="pdfDeviceInfoTitle">
+          <div class="pdf-device-info-heading">
+            <i class="fas fa-laptop" aria-hidden="true"></i>
+            <div>
+              <h3 id="pdfDeviceInfoTitle">Your current device info</h3>
+              <p>Details detected by this browser, shown only on this device.</p>
+            </div>
+          </div>
+          <dl id="pdfDeviceInfo"></dl>
+          <details class="pdf-device-technical">
+            <summary>Technical browser details</summary>
+            <code id="pdfDeviceUserAgent"></code>
+          </details>
+        </section>
+        <p class="unsupported-apology">Sorry again, this browser and device aren’t compatible with the built-in PDF preview.</p>
       </div>
       <div class="pdf-frame-wrap" id="pdfFrameWrap"></div>
     </div>
@@ -110,15 +148,52 @@
     </div>
   </div>
 
+  <div class="pdf-saved-toast" id="pdfSavedToast" role="status" aria-live="polite" hidden>
+    <span><i class="fas fa-circle-check" aria-hidden="true"></i> PDF enregistré, disponible hors ligne.</span>
+    <button type="button" id="pdfSavedToastOpen">Ouvrir</button>
+    <button type="button" id="pdfSavedToastClose" aria-label="Fermer"><i class="fas fa-times"></i></button>
+  </div>
+
   <footer class="footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">My Study Archive</div>
-      <div class="footer-school">
-        <i class="fas fa-school" aria-hidden="true"></i> Lydex de Rabat
+    <div class="container footer-main">
+      <div class="footer-intro">
+        <a class="footer-brand" href="#/" data-link>
+          <span class="footer-brand-mark"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+          <span>My Study Archive</span>
+        </a>
+        <p class="footer-tagline">A quieter place to study, review, and keep moving forward.</p>
+        <div class="footer-school"><i class="fas fa-school" aria-hidden="true"></i> Lydex de Rabat</div>
       </div>
-      <div class="footer-credit">
-        Developed by <strong class="developer">Ahmed BOURAMDANE</strong>
+
+      <nav class="footer-column" aria-label="Explore">
+        <h2>Explore</h2>
+        <a href="#/math" data-link><i class="fas fa-calculator" aria-hidden="true"></i> Math</a>
+        <a href="#/physics" data-link><i class="fas fa-flask" aria-hidden="true"></i> PC</a>
+        <a href="#/books/2bac" data-link><i class="fas fa-book-open" aria-hidden="true"></i> Books</a>
+      </nav>
+
+      <nav class="footer-column footer-contact" aria-label="Contact">
+        <h2>Contact</h2>
+        <a href="https://github.com/ahmedbouramdane/" target="_blank" rel="noopener noreferrer">
+          <i class="fab fa-github" aria-hidden="true"></i> GitHub
+        </a>
+        <a href="https://instagram.com/ahmed.bouramdane77" target="_blank" rel="noopener noreferrer">
+          <i class="fab fa-instagram" aria-hidden="true"></i> Instagram
+        </a>
+        <a href="mailto:a.bouramdane.se24@lydex-se.ma">
+          <i class="fas fa-envelope" aria-hidden="true"></i> Email
+        </a>
+      </nav>
+
+      <div class="footer-column footer-about">
+        <h2>My Study Archive</h2>
+        <p>Course notes, exercises, and books collected to make everyday revision easier.</p>
+        <span class="footer-credit">Created by <strong class="developer">Ahmed BOURAMDANE</strong></span>
       </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© My Study Archive</span>
+      <span>Made for curious learners.</span>
     </div>
   </footer>
 

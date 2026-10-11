@@ -6,6 +6,14 @@
   var currentKey = null;
   var toastTimeout = null;
   var HIST_KEY = '2bac-recents';
+  var PDF_OFFLINE_CACHE = '2bac-offline-pdfs-v1';
+  var PDF_MAX_FILE_BYTES = 100 * 1024 * 1024;
+  var PDF_MAX_TOTAL_BYTES = 500 * 1024 * 1024;
+  var PDF_MAX_COUNT = 20;
+  var pdfDownloadState = null;
+  var pdfSavedToastItem = null;
+  var pdfSavedToastTimeout = null;
+  var installedBooksExpanded = false;
 
   // Mettez à true pour masquer complètement le menu (header) du site.
   var HIDE_HEADER = true;
@@ -639,7 +647,10 @@
               '<div class="book-card" tabindex="0" role="button"' +
               ' data-url="' + esc(fileUrl(doc.url)) + '" data-title="' + esc(doc.title) + '"' +
               ' data-level="' + route.level + '" data-subject="' + route.subject + '">' +
-              '  <div class="book-cover-wrap">' + coverHtml + '</div>' +
+              '  <div class="book-cover-wrap">' + coverHtml +
+              '    <span class="book-offline-badge" hidden><i class="fas fa-check" aria-hidden="true"></i> Installé</span>' +
+              '    <span class="book-online-required" hidden><i class="fas fa-wifi" aria-hidden="true"></i> Connexion requise</span>' +
+              '  </div>' +
               '  <div class="book-info">' +
               '    <div class="book-title">' + esc(doc.title) + '</div>' +
               '    <div class="book-meta">' + esc(doc.filename) + ' - ' + formatSize(doc.size) + '</div>' +
@@ -647,6 +658,7 @@
               '</div>';
           })
           .join('');
+        refreshBookOfflineBadges();
   }
 
   function formatSize(bytes) {
@@ -1022,6 +1034,225 @@ function pdfCenterPageNum() {
     pdfToggleDisabled('pdfNext', PDF.page >= PDF.doc.numPages);
   }
 
+  function pdfCacheRequest(url) {
+    return new Request(new URL(url, location.href).href);
+  }
+
+  function pdfMetadataRequest(url) {
+    var metadataUrl = new URL(url, location.href);
+    metadataUrl.searchParams.set('__offline_pdf_meta', '1');
+    return new Request(metadataUrl.href);
+  }
+
+  function isPdfCacheRequest(request) {
+    var url = new URL(request.url);
+    return /\.pdf$/i.test(url.pathname) && !url.searchParams.has('__offline_pdf_meta');
+  }
+
+  function pdfCacheUsage(cache) {
+    return cache.keys().then(function (keys) {
+      var pdfKeys = keys.filter(isPdfCacheRequest);
+      return Promise.all(pdfKeys.map(function (key) {
+        return cache.match(pdfMetadataRequest(key.url)).then(function (metadata) {
+          if (metadata) {
+            return metadata.json().then(function (info) { return Number(info.size) || 0; }).catch(function () { return 0; });
+          }
+          return cache.match(key).then(function (response) {
+            return parseInt(response && response.headers.get('Content-Length'), 10) || 0;
+          });
+        });
+      })).then(function (sizes) {
+        return { count: pdfKeys.length, bytes: sizes.reduce(function (sum, size) { return sum + size; }, 0) };
+      });
+    });
+  }
+
+  function refreshBookOfflineBadges() {
+    var cards = app.querySelectorAll('.book-card');
+    if (!cards.length) return;
+    function updateCards(savedUrls) {
+      var offline = !navigator.onLine;
+      cards.forEach(function (card) {
+        var url = new URL(card.getAttribute('data-url'), location.href).href;
+        var saved = savedUrls.has(url);
+        var badge = card.querySelector('.book-offline-badge');
+        var unavailable = card.querySelector('.book-online-required');
+        if (badge) badge.hidden = !saved;
+        if (unavailable) unavailable.hidden = !offline || saved;
+        card.classList.toggle('offline-unavailable', offline && !saved);
+        card.setAttribute('aria-disabled', offline && !saved ? 'true' : 'false');
+        card.setAttribute('data-offline-available', saved ? 'true' : 'false');
+      });
+    }
+    if (!('caches' in window)) {
+      updateCards(new Set());
+      return;
+    }
+    caches.open(PDF_OFFLINE_CACHE).then(function (cache) {
+      return cache.keys();
+    }).then(function (keys) {
+      updateCards(new Set(keys.filter(isPdfCacheRequest).map(function (key) { return key.url; })));
+    }).catch(function () {
+      updateCards(new Set());
+    });
+  }
+
+  function formatPdfBytes(bytes) {
+    if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' Ko';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' Mo';
+  }
+
+  function updatePdfDownloadProgress(loaded, total) {
+    var track = pdfEl('pdfProgressTrack');
+    var fill = pdfEl('pdfProgressFill');
+    var percent = total ? Math.min(100, Math.floor(loaded * 100 / total)) : 0;
+    track.classList.toggle('is-indeterminate', !total);
+    track.setAttribute('aria-valuenow', String(percent));
+    fill.style.width = total ? percent + '%' : '36%';
+    pdfEl('pdfDownloadMessage').textContent = total ? 'Téléchargement en cours · ' + percent + '%' : 'Téléchargement en cours';
+    pdfEl('pdfDownloadSize').textContent = formatPdfBytes(loaded) + (total ? ' sur ' + formatPdfBytes(total) : ' téléchargés');
+  }
+
+  function updatePdfDownloadControls() {
+    var downloadButton = pdfEl('pdfDownload');
+    var deleteButton = pdfEl('pdfDeleteDownload');
+    var url = PDF.url;
+    if (!url) {
+      downloadButton.disabled = true;
+      downloadButton.hidden = false;
+      deleteButton.hidden = true;
+      return;
+    }
+    downloadButton.hidden = false;
+    downloadButton.disabled = !navigator.onLine || !!pdfDownloadState || !('caches' in window);
+    deleteButton.hidden = true;
+    if (!('caches' in window)) return;
+    caches.open(PDF_OFFLINE_CACHE).then(function (cache) {
+      return cache.match(pdfCacheRequest(url));
+    }).then(function (saved) {
+      if (PDF.url !== url) return;
+      downloadButton.hidden = !!saved;
+      downloadButton.disabled = !navigator.onLine || !!pdfDownloadState;
+      deleteButton.hidden = !saved;
+    }).catch(function () {
+      if (PDF.url === url) downloadButton.disabled = true;
+    });
+  }
+
+  function pdfCacheUsageQuota(size) {
+    if (!size || !navigator.storage || !navigator.storage.estimate) return Promise.resolve();
+    return navigator.storage.estimate().then(function (estimate) {
+      if (estimate.quota && estimate.quota - estimate.usage < size + 2 * 1024 * 1024) {
+        throw new Error('Espace de stockage insuffisant sur cet appareil.');
+      }
+    });
+  }
+
+  function downloadCurrentPdf() {
+    if (!PDF.url || !navigator.onLine || pdfDownloadState || !('caches' in window)) return;
+    var url = PDF.url;
+    var title = pdfEl('pdfTitle').textContent || 'PDF';
+    var request = pdfCacheRequest(url);
+    var metadataRequest = pdfMetadataRequest(url);
+    var state = { controller: new AbortController(), cancelled: false, silent: false };
+    var cache = null;
+    var pendingCacheWrite = null;
+    pdfDownloadState = state;
+    pdfEl('pdfDownloadPanel').hidden = false;
+    pdfEl('pdfCancelDownload').hidden = false;
+    pdfEl('pdfDownloadMessage').textContent = 'Préparation du téléchargement';
+    pdfEl('pdfDownloadSize').textContent = 'Maximum 100 Mo par PDF · 20 PDF / 500 Mo au total.';
+    pdfEl('pdfProgressTrack').classList.add('is-indeterminate');
+    pdfEl('pdfProgressFill').style.width = '36%';
+    updatePdfDownloadControls();
+
+    caches.open(PDF_OFFLINE_CACHE).then(function (openedCache) {
+      cache = openedCache;
+      return cache.match(request);
+    }).then(function (saved) {
+      if (saved) return { alreadySaved: true };
+      return pdfCacheUsage(cache).then(function (usage) {
+        if (usage.count >= PDF_MAX_COUNT) throw new Error('Limite atteinte : supprimez une copie hors ligne avant d’en ajouter une.');
+        return fetch(request, { signal: state.controller.signal }).then(function (response) {
+          if (!response.ok) throw new Error('Le PDF n’a pas pu être téléchargé.');
+          var total = parseInt(response.headers.get('Content-Length'), 10) || 0;
+          if (total > PDF_MAX_FILE_BYTES) throw new Error('Ce PDF dépasse la limite de 100 Mo.');
+          if (total && usage.bytes + total > PDF_MAX_TOTAL_BYTES) throw new Error('La limite totale de 500 Mo serait dépassée. Supprimez une ancienne copie.');
+          if (!response.body || !response.body.getReader) throw new Error('Le téléchargement progressif n’est pas pris en charge sur cet appareil.');
+
+          return pdfCacheUsageQuota(total).then(function () {
+            var cacheWrite = cache.put(request, response.clone());
+            pendingCacheWrite = cacheWrite;
+            cacheWrite.catch(function () {});
+            var reader = response.body.getReader();
+            var written = 0;
+            function readNext() {
+              return reader.read().then(function (chunk) {
+                if (chunk.done) return;
+                written += chunk.value.byteLength;
+                if (written > PDF_MAX_FILE_BYTES || usage.bytes + written > PDF_MAX_TOTAL_BYTES) {
+                  state.controller.abort();
+                  throw new Error(written > PDF_MAX_FILE_BYTES ? 'Ce PDF dépasse la limite de 100 Mo.' : 'La limite totale de 500 Mo serait dépassée. Supprimez une ancienne copie.');
+                }
+                updatePdfDownloadProgress(written, total);
+                return readNext();
+              });
+            }
+            return readNext().then(function () {
+              return cacheWrite;
+            }).then(function () {
+              var metadata = new Response(JSON.stringify({ size: written, title: title }), { headers: { 'Content-Type': 'application/json' } });
+              return cache.put(metadataRequest, metadata).then(function () { return { alreadySaved: false }; });
+            });
+          });
+        });
+      });
+    }).then(function (result) {
+      if (pdfDownloadState !== state) return;
+      pdfDownloadState = null;
+      pdfEl('pdfDownloadPanel').hidden = true;
+      pdfEl('pdfCancelDownload').hidden = true;
+      updatePdfDownloadControls();
+      refreshBookOfflineBadges();
+      renderInstalledBooks();
+      if (!result.alreadySaved) showPdfSavedToast(url, title);
+    }).catch(function (error) {
+      var settledWrite = pendingCacheWrite ? pendingCacheWrite.catch(function () {}) : Promise.resolve();
+      var cleanup = settledWrite.then(function () {
+        return cache ? Promise.all([cache.delete(request), cache.delete(metadataRequest)]) : Promise.resolve();
+      });
+      cleanup.then(function () {
+        if (pdfDownloadState === state) pdfDownloadState = null;
+        pdfEl('pdfDownloadPanel').hidden = true;
+        pdfEl('pdfCancelDownload').hidden = true;
+        updatePdfDownloadControls();
+        if (!state.silent) showToast(state.cancelled ? 'Téléchargement annulé.' : (error.message || 'Échec du téléchargement.'));
+      });
+    });
+  }
+
+  function cancelPdfDownload(silent) {
+    if (!pdfDownloadState) return;
+    pdfDownloadState.cancelled = true;
+    pdfDownloadState.silent = !!silent;
+    pdfDownloadState.controller.abort();
+  }
+
+  function deleteCurrentPdfDownload() {
+    if (!PDF.url || !('caches' in window)) return;
+    if (!window.confirm('Supprimer la copie enregistrée pour le mode hors ligne ?')) return;
+    var request = pdfCacheRequest(PDF.url);
+    var metadataRequest = pdfMetadataRequest(PDF.url);
+    caches.open(PDF_OFFLINE_CACHE).then(function (cache) {
+      return Promise.all([cache.delete(request), cache.delete(metadataRequest)]);
+    }).then(function () {
+      updatePdfDownloadControls();
+      refreshBookOfflineBadges();
+      renderInstalledBooks();
+      showToast('Copie hors ligne supprimée.');
+    }).catch(function () { showToast('Impossible de supprimer la copie hors ligne.'); });
+  }
+
   function loadPdf(url, title) {
     var loading = pdfEl('pdfLoading');
     pdfEl('pdfTitle').textContent = title || 'PDF';
@@ -1034,21 +1265,33 @@ function pdfCenterPageNum() {
     document.body.style.overflow = 'hidden';
     pdfShowUi();
     pdfEl('pdfFrameWrap').innerHTML = '';
+    pdfEl('pdfDownloadPanel').hidden = true;
     cancelPdfRender();
-
-    if (!navigator.onLine) {
-      PDF.url = '';
-      showPdfOffline();
-      return;
-    }
 
     var pdfUrl = fileUrl(url);
     PDF.url = pdfUrl;
+    updatePdfDownloadControls();
+
+    if (!navigator.onLine) {
+      if (!('caches' in window)) {
+        showPdfOffline();
+        return;
+      }
+      caches.open(PDF_OFFLINE_CACHE).then(function (cache) {
+        return cache.match(pdfCacheRequest(pdfUrl));
+      }).then(function (saved) {
+        if (PDF.url !== pdfUrl) return;
+        if (saved) loadPdfDocument(pdfUrl);
+        else showPdfOffline();
+      }).catch(function () { showPdfOffline(); });
+      return;
+    }
 
     // The in-app PDF.js reader is supported on mobile and WebView only.
-    if (getPlatform() === 'desktop') {
+    if (getPlatform() === 'desktop' && navigator.onLine) {
       pdfEl('pdfOverlay').classList.add('pdf-unsupported');
       pdfEl('pdfUnsupported').hidden = false;
+      fillPdfDeviceInfo();
       loading.hidden = true;
       PDF.page = 1;
       PDF.zoom = 1;
@@ -1058,6 +1301,11 @@ function pdfCenterPageNum() {
       return;
     }
 
+    loadPdfDocument(pdfUrl);
+  }
+
+  function loadPdfDocument(pdfUrl) {
+    var loading = pdfEl('pdfLoading');
     loadPdfJs(function () {
       PDF.page = 1;
       PDF.zoom = 1;
@@ -1295,6 +1543,23 @@ function pdfCenterPageNum() {
     var wrap = pdfEl('pdfFrameWrap');
 
     pdfEl('pdfClose').addEventListener('click', closeViewer);
+    pdfEl('pdfDownload').addEventListener('click', downloadCurrentPdf);
+    pdfEl('pdfCancelDownload').addEventListener('click', function () { cancelPdfDownload(false); });
+    pdfEl('pdfDeleteDownload').addEventListener('click', deleteCurrentPdfDownload);
+    pdfEl('pdfSavedToastOpen').addEventListener('click', function () {
+      if (!pdfSavedToastItem) return;
+      pdfEl('pdfSavedToast').hidden = true;
+      loadPdf(pdfSavedToastItem.url, pdfSavedToastItem.title);
+    });
+    pdfEl('pdfSavedToastClose').addEventListener('click', function () { pdfEl('pdfSavedToast').hidden = true; });
+    window.addEventListener('online', function () {
+      updatePdfDownloadControls();
+      refreshBookOfflineBadges();
+    });
+    window.addEventListener('offline', function () {
+      updatePdfDownloadControls();
+      refreshBookOfflineBadges();
+    });
     pdfEl('pdfPrev').addEventListener('click', function () { pdfGoto(PDF.page - 1); });
     pdfEl('pdfNext').addEventListener('click', function () { pdfGoto(PDF.page + 1); });
     pdfEl('pdfZoomIn').addEventListener('click', function () { pdfZoom(PDF.zoom * 1.25); });
@@ -1505,6 +1770,7 @@ function pdfCenterPageNum() {
   }
 
   function closeViewer() {
+    cancelPdfDownload(true);
     pdfSaveLastPage();
     pdfExitFs();
     pdfEl('pdfOverlay').hidden = true;
@@ -1518,6 +1784,7 @@ function pdfCenterPageNum() {
     PDF.sizes = [];
     PDF.sizesDone = null;
     pdfEl('pdfFrameWrap').innerHTML = '';
+    pdfEl('pdfDownloadPanel').hidden = true;
     pdfEl('pdfPageInput').value = '1';
     pdfEl('pdfPageTotal').textContent = '/ 1';
     var scr = pdfEl('pdfScrubber');
@@ -1546,7 +1813,68 @@ function pdfCenterPageNum() {
     pdfEl('pdfUnsupported').hidden = true;
     pdfEl('pdfOffline').hidden = false;
     pdfEl('pdfOverlay').classList.add('pdf-offline');
-    PDF.url = '';
+    updatePdfDownloadControls();
+  }
+
+  function fillPdfDeviceInfo() {
+    var list = pdfEl('pdfDeviceInfo');
+    if (!list) return;
+    var ua = navigator.userAgent || '';
+    var browser = /Edg\//.test(ua) ? 'Microsoft Edge' :
+      /Firefox\//.test(ua) ? 'Mozilla Firefox' :
+      /Chrome\//.test(ua) ? 'Google Chrome' :
+      /Safari\//.test(ua) ? 'Safari' : 'Browser not identified';
+    var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var fields = [
+      ['Platform', navigator.userAgentData && navigator.userAgentData.platform || navigator.platform || 'Not available'],
+      ['Browser', browser],
+      ['Display', screen.width + ' × ' + screen.height + ' px' + (screen.colorDepth ? ' · ' + screen.colorDepth + '-bit color' : '')],
+      ['Browser window', window.innerWidth + ' × ' + window.innerHeight + ' px'],
+      ['Pixel density', (window.devicePixelRatio || 1) + '×'],
+      ['Touch support', (navigator.maxTouchPoints || 0) + ' touch points'],
+      ['Processor', navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' logical cores' : 'Not available'],
+      ['Memory', navigator.deviceMemory ? 'About ' + navigator.deviceMemory + ' GB' : 'Not reported by browser'],
+      ['Language', navigator.languages && navigator.languages.length ? navigator.languages.join(', ') : navigator.language || 'Not available'],
+      ['Connection', connection ? [connection.effectiveType, connection.downlink ? connection.downlink + ' Mbps' : '', connection.saveData ? 'data saver on' : ''].filter(Boolean).join(' · ') || 'Connected' : (navigator.onLine ? 'Online' : 'Offline')],
+      ['Time zone', Intl.DateTimeFormat().resolvedOptions().timeZone || 'Not available']
+    ];
+
+    function renderDeviceFields() {
+      list.innerHTML = '';
+      fields.forEach(function (field) {
+        var term = document.createElement('dt');
+        var value = document.createElement('dd');
+        term.textContent = field[0];
+        value.textContent = field[1];
+        list.appendChild(term);
+        list.appendChild(value);
+      });
+      pdfEl('pdfDeviceUserAgent').textContent = ua || 'Not available';
+    }
+
+    renderDeviceFields();
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'architecture', 'bitness'])
+        .then(function (details) {
+          var platform = details.platformVersion
+            ? fields[0][1] + ' ' + details.platformVersion
+            : fields[0][1];
+          if (details.model) platform += ' · ' + details.model;
+          fields[0][1] = platform;
+          if (details.architecture) {
+            fields.splice(6, 0, ['Architecture', details.architecture + (details.bitness ? ' · ' + details.bitness + '-bit' : '')]);
+          }
+          renderDeviceFields();
+        }).catch(function () {});
+    }
+  }
+
+  function showPdfSavedToast(url, title) {
+    pdfSavedToastItem = { url: url, title: title };
+    var toast = pdfEl('pdfSavedToast');
+    toast.hidden = false;
+    clearTimeout(pdfSavedToastTimeout);
+    pdfSavedToastTimeout = setTimeout(function () { toast.hidden = true; }, 9000);
   }
 
   /* ---------- Toast ---------- */

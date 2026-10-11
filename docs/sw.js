@@ -4,7 +4,8 @@
  */
 'use strict';
 
-var CACHE_NAME = '2bac-archive-v9';
+var CACHE_NAME = '2bac-archive-v11';
+var PDF_OFFLINE_CACHE = '2bac-offline-pdfs-v1';
 var APP_SHELL = [
   './',
   './index.html',
@@ -32,7 +33,7 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(
-        keys.filter(function (k) { return k !== CACHE_NAME; })
+        keys.filter(function (k) { return k !== CACHE_NAME && k !== PDF_OFFLINE_CACHE; })
           .map(function (k) { return caches.delete(k); })
       );
     }).then(function () {
@@ -50,6 +51,20 @@ self.addEventListener('fetch', function (event) {
 
   // Never cache references to remote resources (e.g. some others).
   if (request.url.indexOf('__offline__') !== -1) return;
+
+  // PDFs are cached only by the user's explicit offline-download action.
+  if (/\.pdf$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(request).catch(function () {
+        return caches.open(PDF_OFFLINE_CACHE).then(function (cache) {
+          return cache.match(request);
+        }).then(function (cached) {
+          return cached || Response.error();
+        });
+      })
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(request).then(function (response) {

@@ -48,9 +48,19 @@ window.TEMPLATES = {
 
 <section class="section" id="historyWrap" hidden>
   <div class="container">
-    <h2 class="section-title">Récents</h2>
-    <p class="history-hint">Vos derniers documents consultés.</p>
-    <div class="history-list" id="historyList"></div>
+    <div class="home-library-tabs" role="tablist" aria-label="Bibliothèque personnelle">
+      <button class="home-library-tab active" type="button" role="tab" id="recentTab" aria-selected="true" aria-controls="recentPanel" data-library-tab="recent">Récents</button>
+      <button class="home-library-tab" type="button" role="tab" id="installedTab" aria-selected="false" aria-controls="installedPanel" data-library-tab="installed">Installés <span id="installedCount">0</span></button>
+    </div>
+    <div id="recentPanel" role="tabpanel" aria-labelledby="recentTab">
+      <p class="history-hint">Vos derniers documents consultés.</p>
+      <div class="history-list" id="historyList"></div>
+    </div>
+    <div id="installedPanel" role="tabpanel" aria-labelledby="installedTab" hidden>
+      <p class="history-hint" id="installedSummary">Vos livres disponibles hors ligne.</p>
+      <div class="history-list" id="installedList"></div>
+      <button class="installed-more" id="installedMore" type="button" hidden>Afficher tous les livres installés</button>
+    </div>
   </div>
 </section>`,
 
