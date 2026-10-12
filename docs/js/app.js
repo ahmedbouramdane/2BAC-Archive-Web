@@ -686,12 +686,8 @@
     var wrap = document.getElementById('historyWrap');
     if (!wrap) return;
     var arr = readHistory();
-    if (arr.length === 0) {
-      wrap.hidden = true;
-      return;
-    }
     wrap.hidden = false;
-    document.getElementById('historyList').innerHTML = arr.slice(0, 6)
+    document.getElementById('historyList').innerHTML = arr.length ? arr.slice(0, 6)
       .map(function (e) {
         var sub = (e.levelLabel ? e.levelLabel + ' - ' : '') + e.subjectName +
           (e.lessonNum ? ' - Leçon ' + e.lessonNum : '') + ' - ' + e.typeLabel;
@@ -705,7 +701,101 @@
           '  <span class="history-arrow"><i class="fas fa-chevron-right"></i></span>' +
           '</a>';
       })
-      .join('');
+      .join('') : '<p class="installed-empty">Aucune consultation récente.</p>';
+
+    document.querySelectorAll('[data-library-tab]').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var selected = tab.getAttribute('data-library-tab');
+        document.querySelectorAll('[data-library-tab]').forEach(function (item) {
+          var active = item === tab;
+          item.classList.toggle('active', active);
+          item.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.getElementById('recentPanel').hidden = selected !== 'recent';
+        document.getElementById('installedPanel').hidden = selected !== 'installed';
+      });
+    });
+    document.getElementById('installedMore').addEventListener('click', function () {
+      installedBooksExpanded = !installedBooksExpanded;
+      renderInstalledBooks();
+    });
+    renderInstalledBooks();
+  }
+
+  function allIndexedBooks() {
+    var index = getIndex();
+    var books = [];
+    Object.keys(index.books || {}).forEach(function (level) {
+      Object.keys(index.books[level] || {}).forEach(function (subject) {
+        books = books.concat(index.books[level][subject] || []);
+      });
+    });
+    Object.keys(index.books_general || {}).forEach(function (section) {
+      books = books.concat(index.books_general[section] || []);
+    });
+    return books;
+  }
+
+  function renderInstalledBooks() {
+    var list = document.getElementById('installedList');
+    var count = document.getElementById('installedCount');
+    var summary = document.getElementById('installedSummary');
+    var more = document.getElementById('installedMore');
+    if (!list || !count || !summary || !more) return;
+
+    if (!('caches' in window)) {
+      count.textContent = '0';
+      summary.textContent = 'Le stockage hors ligne n’est pas disponible sur cet appareil.';
+      list.innerHTML = '<p class="installed-empty">Aucun livre installé ne peut être affiché.</p>';
+      more.hidden = true;
+      wrapHistoryVisibility();
+      return;
+    }
+
+    caches.open(PDF_OFFLINE_CACHE).then(function (offlineCache) {
+      return offlineCache.keys().then(function (keys) {
+        var indexedBooks = new Map();
+        allIndexedBooks().forEach(function (book) {
+          indexedBooks.set(new URL(fileUrl(book.url), location.href).href, book);
+        });
+        var installed = keys.filter(isPdfCacheRequest).map(function (key) {
+          return { url: key.url, book: indexedBooks.get(key.url) };
+        }).filter(function (entry) { return !!entry.book; });
+
+        count.textContent = String(installed.length);
+        summary.textContent = installed.length
+          ? installed.length + (installed.length === 1 ? ' livre prêt hors ligne.' : ' livres prêts hors ligne.')
+          : 'Vos livres enregistrés apparaîtront ici.';
+        more.hidden = installed.length <= 3;
+        more.textContent = installedBooksExpanded ? 'Afficher moins' : 'Afficher tous les livres installés';
+        list.innerHTML = installed.length
+          ? installed.slice(0, installedBooksExpanded ? installed.length : 3).map(function (entry) {
+            var book = entry.book;
+            return '<button type="button" class="history-item installed-book-item" data-url="' + esc(entry.url) + '" data-title="' + esc(book.title) + '">' +
+              '<span class="history-icon"><i class="fas fa-book"></i></span>' +
+              '<span class="history-body"><span class="history-main">' + esc(book.title) + '</span>' +
+              '<span class="history-sub">' + esc(book.filename) + ' · ' + formatSize(book.size) + '</span></span>' +
+              '<span class="history-arrow"><i class="fas fa-arrow-up-right-from-square"></i></span>' +
+              '</button>';
+          }).join('')
+          : '<p class="installed-empty">Aucun livre installé pour le moment.</p>';
+        wrapHistoryVisibility();
+      });
+    }).catch(function () {
+      count.textContent = '0';
+      summary.textContent = 'La bibliothèque hors ligne est temporairement indisponible.';
+      list.innerHTML = '<p class="installed-empty">Impossible de lire les livres installés.</p>';
+      more.hidden = true;
+      wrapHistoryVisibility();
+    });
+  }
+
+  function wrapHistoryVisibility() {
+    var wrap = document.getElementById('historyWrap');
+    var count = document.getElementById('installedCount');
+    if (wrap && count) {
+      wrap.hidden = readHistory().length === 0 && count.textContent === '0';
+    }
   }
 
   /* ---------- Search ---------- */
@@ -1124,7 +1214,7 @@ function pdfCenterPageNum() {
       return;
     }
     downloadButton.hidden = false;
-    downloadButton.disabled = !navigator.onLine || !!pdfDownloadState || !('caches' in window);
+    downloadButton.disabled = !!pdfDownloadState;
     deleteButton.hidden = true;
     if (!('caches' in window)) return;
     caches.open(PDF_OFFLINE_CACHE).then(function (cache) {
@@ -1132,11 +1222,9 @@ function pdfCenterPageNum() {
     }).then(function (saved) {
       if (PDF.url !== url) return;
       downloadButton.hidden = !!saved;
-      downloadButton.disabled = !navigator.onLine || !!pdfDownloadState;
+      downloadButton.disabled = !!pdfDownloadState;
       deleteButton.hidden = !saved;
-    }).catch(function () {
-      if (PDF.url === url) downloadButton.disabled = true;
-    });
+    }).catch(function () {});
   }
 
   function pdfCacheUsageQuota(size) {
@@ -1149,7 +1237,11 @@ function pdfCenterPageNum() {
   }
 
   function downloadCurrentPdf() {
-    if (!PDF.url || !navigator.onLine || pdfDownloadState || !('caches' in window)) return;
+    if (!PDF.url || pdfDownloadState) return;
+    if (!('caches' in window)) {
+      showToast('Le stockage hors ligne n’est pas pris en charge par ce navigateur.');
+      return;
+    }
     var url = PDF.url;
     var title = pdfEl('pdfTitle').textContent || 'PDF';
     var request = pdfCacheRequest(url);
@@ -1212,10 +1304,10 @@ function pdfCenterPageNum() {
       pdfDownloadState = null;
       pdfEl('pdfDownloadPanel').hidden = true;
       pdfEl('pdfCancelDownload').hidden = true;
+      if (!result.alreadySaved) showPdfSavedToast(url, title);
       updatePdfDownloadControls();
       refreshBookOfflineBadges();
       renderInstalledBooks();
-      if (!result.alreadySaved) showPdfSavedToast(url, title);
     }).catch(function (error) {
       var settledWrite = pendingCacheWrite ? pendingCacheWrite.catch(function () {}) : Promise.resolve();
       var cleanup = settledWrite.then(function () {
@@ -1226,7 +1318,12 @@ function pdfCenterPageNum() {
         pdfEl('pdfDownloadPanel').hidden = true;
         pdfEl('pdfCancelDownload').hidden = true;
         updatePdfDownloadControls();
-        if (!state.silent) showToast(state.cancelled ? 'Téléchargement annulé.' : (error.message || 'Échec du téléchargement.'));
+        if (!state.silent) {
+          var message = state.cancelled
+            ? 'Téléchargement annulé.'
+            : (!navigator.onLine ? 'Connexion indisponible. Réessayez lorsque vous êtes en ligne.' : (error.message || 'Échec du téléchargement.'));
+          showToast(message);
+        }
       });
     });
   }
@@ -1745,6 +1842,11 @@ function pdfCenterPageNum() {
     }, { passive: false });
 
     app.addEventListener('click', function (e) {
+      var installedBook = e.target.closest('.installed-book-item');
+      if (installedBook) {
+        loadPdf(installedBook.getAttribute('data-url'), installedBook.getAttribute('data-title'));
+        return;
+      }
       var docCard = e.target.closest('.doc-card');
       if (docCard) {
         loadPdf(docCard.getAttribute('data-url'), docCard.getAttribute('data-title'));

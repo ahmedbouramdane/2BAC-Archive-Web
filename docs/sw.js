@@ -4,7 +4,7 @@
  */
 'use strict';
 
-var CACHE_NAME = '2bac-archive-v11';
+var CACHE_NAME = '2bac-archive-v12';
 var PDF_OFFLINE_CACHE = '2bac-offline-pdfs-v1';
 var APP_SHELL = [
   './',

@@ -1639,7 +1639,7 @@ button.history-item {
   color: var(--card);
   padding: 12px 22px;
   border-radius: 6px;
-  z-index: 200;
+  z-index: 550;
   transition: transform 0.25s;
   opacity: 0;
   font-size: 0.92rem;
