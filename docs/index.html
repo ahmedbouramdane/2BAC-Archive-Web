@@ -1,231 +1,219 @@
+
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="2BAC SM Archive - Cours, séries d'exercices et livres de Mathématiques et Physique-Chimie pour la 2ème année bac sciences mathématiques.">
-  <meta name="theme-color" content="#2563eb">
-  <title>2BAC SM Archive</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>My Study Archive — Update Required</title>
 
-<link rel="icon" type="image/png" href="./icons/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="shortcut icon" type="image/png" href="./icons/logo.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-<link rel="apple-touch-icon" href="./icons/logo.png">
+        body {
+            min-height: 100vh;
+            padding: 30px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            color: #172033;
+            font-family: 'Inter', sans-serif;
+        }
 
-<!-- Android home screen -->
-<link rel="icon" type="image/png" href="./icons/logo.png">
+        .container {
+            width: 100%;
+            max-width: 490px;
+            text-align: center;
+        }
 
-<!-- Web App Manifest -->
-<link rel="manifest" href="./site.webmanifest">
+        .app-icon {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 30px;
+            display: grid;
+            place-items: center;
+            border-radius: 21px;
+            background: #eff5ff;
+            border: 1px solid #dce8ff;
+            color: #3973df;
+            font-size: 35px;
+            font-weight: 800;
+        }
 
-<!-- Microsoft / Windows -->
-<meta name="msapplication-TileImage" content="./icons/logo.png">
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 22px;
+            padding: 8px 13px;
+            border-radius: 30px;
+            background: #fff7ed;
+            color: #c2410c;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+        }
 
-<!-- Browser theme -->
-<meta name="theme-color" content="#ffffff">
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #ea580c;
+        }
 
-<!-- iOS Web App -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+        h1 {
+            margin-bottom: 18px;
+            font-size: clamp(30px, 7vw, 42px);
+            font-weight: 800;
+            letter-spacing: -1.7px;
+            line-height: 1.2;
+        }
 
+        h1 span {
+            color: #3973df;
+        }
 
+        .description {
+            max-width: 430px;
+            margin: 0 auto 28px;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.9;
+        }
+
+        .notice {
+            max-width: 410px;
+            margin: 0 auto 30px;
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .update-button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 310px;
+            min-height: 53px;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 10px;
+            background: #3973df;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s ease;
+        }
+
+        .update-button:hover {
+            background: #285ec7;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px #3973df30;
+        }
+
+        .arrow {
+            font-size: 19px;
+        }
+
+        .recommendation {
+            margin-top: 17px;
+            color: #94a3b8;
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        footer {
+            margin-top: 65px;
+            padding-top: 22px;
+            border-top: 1px solid #f1f5f9;
+            color: #94a3b8;
+            font-size: 11px;
+            line-height: 2;
+        }
+
+        footer strong {
+            color: #64748b;
+        }
+
+        @media (max-width: 480px) {
+            footer {
+                margin-top: 45px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-  <header class="navbar">
-    <div class="container nav-inner">
-      <a href="#/" class="brand" data-link>
-        <span class="logo">2B</span>
-        <span>2BAC SM Archive</span>
-      </a>
 
-      <nav class="nav-links" id="navLinks">
-        <a href="#/" data-link data-route="home">Accueil</a>
-        <a href="#/math" data-link data-route="math">Mathématiques</a>
-        <a href="#/physics" data-link data-route="physics">Physique &amp; Chimie</a>
-        <a href="#/books" data-link data-route="books">Livres</a>
-      </nav>
+    <main class="container">
 
-      <div class="nav-actions">
-        <button class="icon-btn" id="themeToggle" aria-label="Changer de thème">
-          <i class="fas fa-moon"></i>
-        </button>
-        <button class="icon-btn hamburger" id="hamburger" aria-label="Menu">
-          <i class="fas fa-bars"></i>
-        </button>
-      </div>
-    </div>
-  </header>
+        <div class="app-icon">S</div>
 
-  <main id="app" class="app" aria-live="polite"></main>
-
-  <!-- PDF preview (PDF.js canvas renderer — works on mobile & WebView) -->
-  <div class="pdf-overlay" id="pdfOverlay" hidden>
-    <div class="pdf-toolbar">
-      <span class="pdf-title" id="pdfTitle">PDF</span>
-      <div class="pdf-controls">
-        <button class="pdf-tool" id="pdfDownload" title="Télécharger pour le mode hors ligne" aria-label="Télécharger pour le mode hors ligne">
-          <i class="fas fa-cloud-download-alt"></i>
-        </button>
-        <button class="pdf-tool" id="pdfDeleteDownload" title="Supprimer la copie hors ligne" aria-label="Supprimer la copie hors ligne" hidden>
-          <i class="fas fa-trash-alt"></i>
-        </button>
-        <button class="pdf-tool" id="pdfClose" title="Fermer" aria-label="Fermer">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-    </div>
-    <div class="pdf-download-panel" id="pdfDownloadPanel" hidden>
-      <div class="pdf-download-heading">
-        <div>
-          <strong id="pdfDownloadMessage">Préparation du téléchargement</strong>
-          <span id="pdfDownloadSize">Les PDF de plus de 100 Mo ne sont pas enregistrés.</span>
+        <div class="status">
+            <span class="status-dot"></span>
+            Outdated application
         </div>
-        <button class="pdf-cancel-download" id="pdfCancelDownload" type="button" aria-label="Annuler le téléchargement">Annuler</button>
-      </div>
-      <div class="pdf-progress-track" id="pdfProgressTrack" role="progressbar" aria-label="Progression du téléchargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <span id="pdfProgressFill"></span>
-      </div>
-    </div>
-    <div class="pdf-body">
-      <div class="pdf-loading" id="pdfLoading"><i class="fas fa-spinner fa-spin"></i> Chargement du document...</div>
-      <p class="pdf-error" id="pdfError" hidden>Impossible d'afficher ce document.</p>
-      <p class="pdf-offline-message" id="pdfOffline" hidden>Vous êtes hors ligne. Connectez-vous à Internet pour consulter ce document.</p>
-      <div class="pdf-unsupported-message" id="pdfUnsupported" role="status" aria-labelledby="pdfUnsupportedTitle" hidden>
-        <div class="unsupported-mark" aria-hidden="true"><i class="fas fa-file-circle-exclamation"></i></div>
-        <p class="unsupported-eyebrow">PDF PREVIEW UNAVAILABLE</p>
-        <h2 id="pdfUnsupportedTitle">This device can’t preview PDFs here</h2>
-        <p class="unsupported-lead">Open your books in the My Study Archive mobile app for the best reading experience.</p>
-        <a class="unsupported-app-link" href="https://ahmedbouramdane.github.io/My-Apps-Store/#/apps/my-study-archive" target="_blank" rel="noopener noreferrer">
-          <i class="fab fa-android" aria-hidden="true"></i> Get the Android app <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-        </a>
-        <section class="pdf-device-info" aria-labelledby="pdfDeviceInfoTitle">
-          <div class="pdf-device-info-heading">
-            <i class="fas fa-laptop" aria-hidden="true"></i>
-            <div>
-              <h3 id="pdfDeviceInfoTitle">Your current device info</h3>
-              <p>Details detected by this browser, shown only on this device.</p>
-            </div>
-          </div>
-          <dl id="pdfDeviceInfo"></dl>
-          <details class="pdf-device-technical">
-            <summary>Technical browser details</summary>
-            <code id="pdfDeviceUserAgent"></code>
-          </details>
-        </section>
-        <p class="unsupported-apology">Sorry again, this browser and device aren’t compatible with the built-in PDF preview.</p>
-      </div>
-      <div class="pdf-frame-wrap" id="pdfFrameWrap"></div>
-    </div>
-    <div class="pdf-navbar" id="pdfNavbar">
-      <button class="pdf-tool pdf-arrow" id="pdfPrev" title="Page précédente" aria-label="Page précédente">
-        <i class="fas fa-chevron-up"></i>
-      </button>
-      <div class="pdf-goto">
-        <input class="pdf-page-input" id="pdfPageInput" type="text" inputmode="numeric"
-               autocomplete="off" value="1" aria-label="Aller à la page" title="Saisir un numéro de page et valider">
-        <span class="pdf-page-total" id="pdfPageTotal">/ 1</span>
-      </div>
-      <button class="pdf-tool pdf-arrow" id="pdfNext" title="Page suivante" aria-label="Page suivante">
-        <i class="fas fa-chevron-down"></i>
-      </button>
-      <input type="range" class="pdf-scrubber" id="pdfScrubber" min="1" max="1" value="1"
-             aria-label="Naviguer dans les pages" title="Faire défiler rapidement les pages">
-      <div class="pdf-controls">
-        <button class="pdf-tool pdf-zoom-tool" id="pdfZoomOut" title="Réduire" aria-label="Réduire">
-          <i class="fas fa-minus"></i>
+
+        <h1>
+            This version is<br>
+            <span>no longer supported.</span>
+        </h1>
+
+        <p class="description">
+            My Study Archive has been completely redesigned!
+            The developer has built a new version with an improved
+            experience, new features, and better performance.
+        </p>
+
+        <p class="notice">
+            To continue using My Study Archive and benefit from
+            future improvements, please install the latest version.
+            This version will no longer receive updates.
+        </p>
+
+        <button class="update-button" onclick="openNewVersion()">
+            Get the new version
+            <span class="arrow">→</span>
         </button>
-        <button class="pdf-tool pdf-zoom-tool" id="pdfZoomIn" title="Agrandir" aria-label="Agrandir">
-          <i class="fas fa-plus"></i>
-        </button>
-        <button class="pdf-tool" id="pdfFullscreen" title="Plein écran" aria-label="Plein écran">
-          <i class="fas fa-expand"></i>
-        </button>
-      </div>
-    </div>
-  </div>
 
-  <div class="pdf-saved-toast" id="pdfSavedToast" role="status" aria-live="polite" hidden>
-    <span><i class="fas fa-circle-check" aria-hidden="true"></i> PDF enregistré, disponible hors ligne.</span>
-    <button type="button" id="pdfSavedToastOpen">Ouvrir</button>
-    <button type="button" id="pdfSavedToastClose" aria-label="Fermer"><i class="fas fa-times"></i></button>
-  </div>
+        <p class="recommendation">
+            You will be redirected to the official application page
+            in your default browser.
+        </p>
 
-  <footer class="footer">
-    <div class="container footer-main">
-      <div class="footer-intro">
-        <a class="footer-brand" href="#/" data-link>
-          <span class="footer-brand-mark"><i class="fas fa-book-open" aria-hidden="true"></i></span>
-          <span>My Study Archive</span>
-        </a>
-        <p class="footer-tagline">A quieter place to study, review, and keep moving forward.</p>
-        <div class="footer-school"><i class="fas fa-school" aria-hidden="true"></i> Lydex de Rabat</div>
-      </div>
+        <footer>
+            <strong>My Study Archive</strong><br>
+            Developed by Ahmed Bouramdane<br>
+            Thank you for your continued support.
+        </footer>
 
-      <nav class="footer-column" aria-label="Explore">
-        <h2>Explore</h2>
-        <a href="#/math" data-link><i class="fas fa-calculator" aria-hidden="true"></i> Math</a>
-        <a href="#/physics" data-link><i class="fas fa-flask" aria-hidden="true"></i> PC</a>
-        <a href="#/books/2bac" data-link><i class="fas fa-book-open" aria-hidden="true"></i> Books</a>
-      </nav>
+    </main>
 
-      <nav class="footer-column footer-contact" aria-label="Contact">
-        <h2>Contact</h2>
-        <a href="https://github.com/ahmedbouramdane/" target="_blank" rel="noopener noreferrer">
-          <i class="fab fa-github" aria-hidden="true"></i> GitHub
-        </a>
-        <a href="https://instagram.com/ahmed.bouramdane77" target="_blank" rel="noopener noreferrer">
-          <i class="fab fa-instagram" aria-hidden="true"></i> Instagram
-        </a>
-        <a href="mailto:a.bouramdane.se24@lydex-se.ma">
-          <i class="fas fa-envelope" aria-hidden="true"></i> Email
-        </a>
-      </nav>
+    <script>
+        const NEW_VERSION_URL =
+            "https://ahmedbouramdane.github.io/My-Apps-Store/#/apps/my-study-archive";
 
-      <div class="footer-column footer-about">
-        <h2>My Study Archive</h2>
-        <p>Course notes, exercises, and books collected to make everyday revision easier.</p>
-        <span class="footer-credit">Created by <strong class="developer">Ahmed BOURAMDANE</strong></span>
-      </div>
-    </div>
-    <div class="container footer-bottom">
-      <span>© My Study Archive</span>
-      <span>Made for curious learners.</span>
-    </div>
-  </footer>
+        function openNewVersion() {
+            if (window.FlutterExternalBrowser) {
+                window.FlutterExternalBrowser.postMessage(NEW_VERSION_URL);
+            } else {
+                window.open(NEW_VERSION_URL, "_blank", "noopener,noreferrer");
+            }
+        }
+    </script>
 
-  <button class="back-to-top" id="backToTop" aria-label="Retour en haut">
-    <i class="fas fa-arrow-up"></i>
-  </button>
-
-  <div class="toast" id="toast"></div>
-  <div class="offline-banner" id="offlineBanner" hidden>
-    <i class="fas fa-wifi"></i> Vous êtes hors ligne — les documents nécessitent une connexion.
-  </div>
-
-  <script src="static/index-data.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/templates.js"></script>
-  <script src="js/app.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function (err) {
-          console.warn('Service worker registration failed:', err);
-        });
-      });
-
-      function updateOnlineState() {
-        var banner = document.getElementById('offlineBanner');
-        if (banner) banner.hidden = navigator.onLine;
-      }
-      window.addEventListener('online', updateOnlineState);
-      window.addEventListener('offline', updateOnlineState);
-      updateOnlineState();
-    }
-  </script>
 </body>
 </html>
